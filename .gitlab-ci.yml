@@ -138,7 +138,7 @@ default:
 # The image is pinned by digest — it holds the publish tier's Docker Hub password on
 # main/next. Bump it (and every other pinned CI image) per .claude/skills/maintain.
 .docker_build_base:
-  image: docker:29.9.2-cli@sha256:5e6baf67325a79f64ed3bed6863954d5e05d0f3d4e57cbdb14809346814bbfdb
+  image: docker:29.9.3-cli@sha256:5a7af0dcb0e46c803efe9b45371dd21cb500e5b4453250394ac6f06d49b6e6f1
   retry: 1
   interruptible: true
   allow_failure: false

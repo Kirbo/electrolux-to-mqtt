@@ -177,7 +177,7 @@ sonarcloud-check:
   interruptible: true
   allow_failure: false
   image:
-    name: sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0@sha256:47956b669bf486bdad919e1cbd0533223515aa0b6d1d31763e5a3754942df6d7
+    name: sonarsource/sonar-scanner-cli:12.4.0.4321_8.4.0@sha256:6e6eca4d552695a98fb7dab84f0c1bd0885ebbfe272654d1552e24bd7f452d51
     entrypoint: [""]
   cache:
     key: sonar-${CI_DEFAULT_BRANCH}
@@ -233,7 +233,7 @@ telemetry-backend test:
 
 versions in sync:
   stage: test
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-node:20261106-c7036b18@sha256:b43f7cdb01ea3e596783fd5fedc72a91508952bff6b5f4eb9c2e01e3851c13cb
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-node:20261116-716ec44c@sha256:1718145463a04fc2736e0bafafff9f23724fcf32840f02885c8f4f06121017c6
   interruptible: true
   cache: []
   rules:
@@ -273,7 +273,7 @@ versions in sync:
 docker build test:
   extends: .docker_build_base
   # The base's docker:*-cli plus bash (the script needs bash arrays/[[ ]]): ci-images docker-cli.
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/docker-cli:20261106-c7036b18@sha256:38c279c970b876d7a3abb0452adc1e21a58615795b5716fee1d549bb143b7204
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/docker-cli:20261116-716ec44c@sha256:d9e161d27a3b8066e38651b25863798ca63910ec8e9f6e0a8696ee912833fe97
   stage: test
   # Runs in the TEST stage, before build/release, and on every branch including
   # main/next — the point is to fail before a release ships an image that is
