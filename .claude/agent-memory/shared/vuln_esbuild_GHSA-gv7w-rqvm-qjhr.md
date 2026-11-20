@@ -1,6 +1,6 @@
 ---
 name: vuln-esbuild-ghsa-gv7w-rqvm-qjhr
-description: esbuild <0.28.1 vulns (high GHSA-gv7w-rqvm-qjhr + low GHSA-g7r4-m6w7-qqqr) — override in both pnpm-workspace.yaml
+description: esbuild <0.28.1 vulns (high GHSA-gv7w-rqvm-qjhr + low GHSA-g7r4-m6w7-qqqr) — override in telemetry-backend/pnpm-workspace.yaml only (root dropped 2026-11-20, esbuild left its tree)
 metadata: 
   node_type: memory
   type: project
@@ -21,3 +21,5 @@ The vuln is transitive dev-only (via vite→esbuild and tsx→esbuild). Remove t
 Re-checked 2026-07-29 (tsx 4.23.1): tsx still declares `esbuild: ~0.28.0`, whose floor is the vulnerable 0.28.0, so the override remains load-bearing in both files. Resolves to esbuild@0.28.1. Do not remove.
 
 Re-checked 2026-08-29 (vite 8.2.2, tsx 4.23.12): both still declare `esbuild: ~0.28.0` — floor unchanged, override stays. Resolves to esbuild@0.28.2.
+
+Re-checked 2026-11-20 (vite 8.3.8, tsx 4.23.15, pnpm 12.22.0): the **root** tree no longer contains esbuild at all (root has no tsx; pnpm 12.22 pruned the orphaned tsx/esbuild lock entries), so the root override and its `allowBuilds: esbuild` entry were removed. **telemetry-backend** still needs it: tsx declares `esbuild: ~0.28.0`. If esbuild ever re-enters the root tree, re-add the override there.

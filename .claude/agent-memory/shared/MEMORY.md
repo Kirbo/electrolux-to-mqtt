@@ -26,7 +26,7 @@
 - [ws vuln GHSA-58qx-3vcg-4xpx fixed via pnpm-workspace.yaml](vuln_ws_GHSA-58qx-3vcg-4xpx.md) — override ws>=8.20.1 in both pnpm-workspace.yaml files; remove once mqtt bumps dep floor
 - [Biome 2.5.0 migration — run biome migrate --write](dep_biome_v25_migration.md) — recommended→preset rename; 70+ new rules; no violations in this project
 - [Biome 2.6 MD/YAML formatters disabled](dep_biome_v26_md_yaml_formatter.md) — 2.6.4 MD formatter dropped spaces before inline code; both formatters off in biome.jsonc, linters on; retry on next bump
-- [esbuild vulns GHSA-gv7w-rqvm-qjhr + GHSA-g7r4-m6w7-qqqr](vuln_esbuild_GHSA-gv7w-rqvm-qjhr.md) — override esbuild>=0.28.1 in both pnpm-workspace.yaml; remove when vite/tsx/vitest bump floor
+- [esbuild vulns GHSA-gv7w-rqvm-qjhr + GHSA-g7r4-m6w7-qqqr](vuln_esbuild_GHSA-gv7w-rqvm-qjhr.md) — override esbuild>=0.28.1 in telemetry-backend only (root dropped 2026-11-20: esbuild left its tree); remove when tsx bumps floor
 - [dhi.io/node hardened image tags](dep_alpine_hardened_images.md) — prod 26-alpine3.24 since 2026-11-02; no Alpine 3.25 yet; catalog paginated ?page=N, revisit on Alpine bump
 - [TypeScript 7 native compiler adopted](dep_typescript7_native.md) — 7.0.2 applied 2026-07-24; static Go binaries, Alpine-safe; re-verify checklist on future TS majors
 - [CI on remote BuildKit, no Docker engine](ci_remote_buildkit.md) — since 2026-11-06: buildx remote builder over mTLS, `$MAC_DOCKER` routing, docker:test smoke runs as a BuildKit RUN step; gotchas (no shell in dhi → exec-form RUN, TOKEN-named ARGs warn, bake fs entitlements, bash 3.2)
