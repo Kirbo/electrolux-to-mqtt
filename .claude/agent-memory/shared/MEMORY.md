@@ -44,3 +44,4 @@
 - [Proxmox HA host access](reference_proxmox_ha_host.md) — LXC 100 via root@192.168.1.5 + pct exec; ControlMaster prefix = allow rule, 1Password approves once
 - [README tables](feedback_readme_tables.md) — bare-minimum facts per cell; columns aligned in raw markdown (widen a column, never leave a row sticking out)
 - [Docker credential-helper auto-detect](tool_docker_credstore_autodetect.md) — config.json without auths silently uses Docker Desktop's store; seed an auths entry for a file-based temp config; desktop store once dropped a dhi.io login
+- [mise stale PATH after a bump](tool_mise_stale_path_after_bump.md) — agent shell keeps old node/fnox/age after `mise install`; verify through `mise exec --`
