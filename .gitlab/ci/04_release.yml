@@ -39,7 +39,7 @@ build and deploy docker images:
 
 create gitlab release:
   stage: release
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261116-716ec44c@sha256:793afb20a6b57e872376f0f9196981427c7356cc52c45409c11908e97c28327d
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261130-716ec44c@sha256:eece2c26fa407f03dabc6db8602fe7b6fef3f6dbcebb87e56e4cf5fd0b8bf976
   interruptible: true
   rules:
     - if: $SCHEDULE
@@ -111,7 +111,7 @@ build and deploy beta docker images:
 
 create gitlab prerelease:
   stage: release
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261116-716ec44c@sha256:793afb20a6b57e872376f0f9196981427c7356cc52c45409c11908e97c28327d
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261130-716ec44c@sha256:eece2c26fa407f03dabc6db8602fe7b6fef3f6dbcebb87e56e4cf5fd0b8bf976
   interruptible: true
   rules:
     - if: $SCHEDULE
@@ -173,7 +173,7 @@ create gitlab prerelease:
 
 deploy telemetry-backend:
   stage: release
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-deploy:20261116-716ec44c@sha256:e38fdc83e73d78e5b7b3e8313e5e08d1c0fb752c2a6fd49b44df40ec12b47e4b
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-deploy:20261130-716ec44c@sha256:1f3b5614d8678b0da1227275fd55392ce628b9f371c8de4ebd29c9afaccf01da
   rules:
     - if: $SCHEDULE
       when: never
@@ -210,7 +210,7 @@ deploy telemetry-backend:
 # beta badge went stale after a beta-only release.)
 refresh telemetry badges:
   stage: release
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-deploy:20261116-716ec44c@sha256:e38fdc83e73d78e5b7b3e8313e5e08d1c0fb752c2a6fd49b44df40ec12b47e4b
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-deploy:20261130-716ec44c@sha256:1f3b5614d8678b0da1227275fd55392ce628b9f371c8de4ebd29c9afaccf01da
   rules:
     - if: $SCHEDULE
       when: never
@@ -270,7 +270,7 @@ prepare dockerhub readme:
 
 update dockerhub description:
   stage: release
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261116-716ec44c@sha256:793afb20a6b57e872376f0f9196981427c7356cc52c45409c11908e97c28327d
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261130-716ec44c@sha256:eece2c26fa407f03dabc6db8602fe7b6fef3f6dbcebb87e56e4cf5fd0b8bf976
   interruptible: true
   environment:
     name: release/publish

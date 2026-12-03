@@ -42,7 +42,7 @@ initialise variables:
 
 bump version:
   stage: init
-  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261116-716ec44c@sha256:793afb20a6b57e872376f0f9196981427c7356cc52c45409c11908e97c28327d
+  image: registry.gitlab.com/kirbodev/agentic-coding/ci-images/alpine-tools:20261130-716ec44c@sha256:eece2c26fa407f03dabc6db8602fe7b6fef3f6dbcebb87e56e4cf5fd0b8bf976
   interruptible: true
   extends: .rules_code_changes
   cache: []
