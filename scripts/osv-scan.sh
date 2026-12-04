@@ -58,12 +58,13 @@ if command -v osv-scanner >/dev/null 2>&1; then
   # shellcheck disable=SC2086 # intentional word splitting of the argument list
   osv-scanner scan $ARGS
 elif command -v docker >/dev/null 2>&1; then
-  # Maintainer fallback only: CI's audit jobs install the osv-scanner binary (template
-  # .osv_scanner) and never get here — CI jobs have no Docker engine.
+  # Maintainer fallback only: CI's audit jobs install the osv-scanner binary
+  # (ci/install-osv-scanner.sh, template .osv_scanner) and never get here — CI jobs have no Docker engine.
   # Paths are repo-relative, so prefix them with the container mount point.
   DOCKER_ARGS=$(echo "$ARGS" | sed 's#-L \(pnpm-lock\.yaml:\)\{0,1\}#-L \1/src/#g')
   # shellcheck disable=SC2086 # intentional word splitting of the argument list
-  docker run --rm -v "$(pwd):/src" ghcr.io/google/osv-scanner:v2.3.5 scan $DOCKER_ARGS
+  OSV_SCANNER_VERSION=$(sed -n 's/^OSV_SCANNER_VERSION=//p' versions.env)
+  docker run --rm -v "$(pwd):/src" "ghcr.io/google/osv-scanner:v${OSV_SCANNER_VERSION:?versions.env has no OSV_SCANNER_VERSION}" scan $DOCKER_ARGS
 else
   echo "Error: neither osv-scanner nor docker is installed. Install one: brew install osv-scanner" >&2
   exit 1

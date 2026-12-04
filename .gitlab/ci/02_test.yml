@@ -1,13 +1,11 @@
 ################################################################### SHARED TEMPLATES ###################################################################
 
 .osv_scanner:
-  image: alpine:3
   interruptible: true
   cache: []
   before_script:
-    - ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && ARCH="amd64" || ARCH="arm64"
-    - wget -q "https://github.com/google/osv-scanner/releases/download/v2.3.5/osv-scanner_linux_${ARCH}" -O /usr/local/bin/osv-scanner
-    - chmod +x /usr/local/bin/osv-scanner
+    # The pinned release binary, verified against the sha256 pins in versions.env.
+    - sh ci/install-osv-scanner.sh
 
 ################################################################### TEST STAGE JOBS ###################################################################
 
@@ -117,6 +115,9 @@ audit:
         - pnpm-lock.yaml
         # carries the security overrides (ws, esbuild) — editing them must re-scan
         - pnpm-workspace.yaml
+        # the scanner's installer and its version + sha256 pins
+        - ci/install-osv-scanner.sh
+        - versions.env
       when: on_success
     - when: never
   script:
@@ -143,6 +144,9 @@ audit:telemetry-backend:
         - telemetry-backend/package.json
         - telemetry-backend/pnpm-lock.yaml
         - telemetry-backend/pnpm-workspace.yaml
+        # the scanner's installer and its version + sha256 pins
+        - ci/install-osv-scanner.sh
+        - versions.env
       when: on_success
     - when: never
   script:
