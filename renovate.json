@@ -53,11 +53,13 @@
       ]
     },
     {
-      "description": "git-cliff is locked in mise.lock: CI job `versions in sync` fails until it is refreshed.",
+      "description": "git-cliff is locked in mise.lock and its CI image is pinned by digest: CI jobs `versions in sync` / `docker build test` fail until both are refreshed.",
       "matchManagers": ["custom.regex"],
       "matchDepNames": ["orhunp/git-cliff"],
       "labels": ["dependencies", "toolchain"],
-      "prBodyNotes": ["⚠️ Check out this branch, run `mise lock`, commit, and push."]
+      "prBodyNotes": [
+        "⚠️ Check out this branch, run `mise lock` and `bash scripts/node-images.sh pin` (`GIT_CLIFF_DIGEST`), commit, and push."
+      ]
     },
     {
       "description": "fnox / age carry sha256 pins that Renovate cannot compute: CI fails `install-fnox: sha256 mismatch` until they are updated.",
@@ -66,6 +68,24 @@
       "labels": ["dependencies", "toolchain"],
       "prBodyNotes": [
         "⚠️ Update the matching `*_SHA256_LINUX_X86_64` / `*_SHA256_LINUX_AARCH64` pins in `versions.env` from the release assets' digests, run `mise lock` (CI job `versions in sync` fails until `mise.lock` agrees), then `mise install`."
+      ]
+    },
+    {
+      "description": "The Renovate CI image is pinned by digest: CI job `docker build test` fails until RENOVATE_DIGEST is an image of the new version.",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["ghcr.io/renovatebot/renovate"],
+      "labels": ["dependencies", "toolchain"],
+      "prBodyNotes": [
+        "⚠️ Check out this branch, run `bash scripts/node-images.sh pin` (`RENOVATE_DIGEST`), commit, and push."
+      ]
+    },
+    {
+      "description": "osv-scanner carries sha256 pins that Renovate cannot compute: the `audit` jobs fail `install-osv-scanner: sha256 mismatch` until they are updated.",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["google/osv-scanner"],
+      "labels": ["dependencies", "toolchain"],
+      "prBodyNotes": [
+        "⚠️ Update the `OSV_SCANNER_SHA256_LINUX_X86_64` / `OSV_SCANNER_SHA256_LINUX_AARCH64` pins in `versions.env` from the release binaries' digests."
       ]
     }
   ],

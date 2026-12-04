@@ -67,7 +67,7 @@ bump version:
 generate release notes:
   stage: init
   image:
-    name: orhunp/git-cliff:${GIT_CLIFF_VERSION}
+    name: orhunp/git-cliff:${GIT_CLIFF_VERSION}@${GIT_CLIFF_DIGEST}
     entrypoint: [""]
   interruptible: true
   extends: .rules_code_changes
@@ -130,7 +130,7 @@ install dependencies:
 # Setup: docs/CONTRIBUTING.md § Dependency updates.
 renovate:
   stage: init
-  image: ghcr.io/renovatebot/renovate:${RENOVATE_VERSION}
+  image: ghcr.io/renovatebot/renovate:${RENOVATE_VERSION}@${RENOVATE_DIGEST}
   interruptible: true
   rules:
     - if: '$SCHEDULE == "RENOVATE"'

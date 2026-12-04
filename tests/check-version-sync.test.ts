@@ -136,6 +136,52 @@ describe('check-version-sync.mjs', () => {
     rewrite('.gitlab/ci/01_init.yml', `orhunp/git-cliff:\${GIT_CLIFF_VERSION}`, 'orhunp/git-cliff:latest')
     const { status, output } = run()
     expect(status).toBe(1)
-    expect(output).toContain(`git-cliff's image tag is \${GIT_CLIFF_VERSION}`)
+    expect(output).toContain(`must be orhunp/git-cliff:\${GIT_CLIFF_VERSION}@\${GIT_CLIFF_DIGEST}`)
+  })
+
+  it('fails a git-cliff image that is not digest-pinned', () => {
+    rewrite('.gitlab/ci/01_init.yml', `@\${GIT_CLIFF_DIGEST}`, '')
+    const { status, output } = run()
+    expect(status).toBe(1)
+    expect(output).toMatch(/\.gitlab\/ci\/01_init\.yml:\d+: orhunp\/git-cliff:\$\{GIT_CLIFF_VERSION\} — must be/)
+  })
+
+  it('fails a Renovate image that is not digest-pinned from versions.env', () => {
+    rewrite('.gitlab/ci/01_init.yml', `@\${RENOVATE_DIGEST}`, '')
+    const { status, output } = run()
+    expect(status).toBe(1)
+    expect(output).toContain(`must be ghcr.io/renovatebot/renovate:\${RENOVATE_VERSION}@\${RENOVATE_DIGEST}`)
+  })
+
+  it.each(['GIT_CLIFF_DIGEST', 'RENOVATE_DIGEST'])('fails a malformed %s in versions.env', (key) => {
+    rewrite('versions.env', new RegExp(`^${key}=.*$`, 'm'), `${key}=sha256:abc`)
+    const { status, output } = run()
+    expect(status).toBe(1)
+    expect(output).toContain(`versions.env ${key} is "sha256:abc" — must be sha256:<64 hex>`)
+  })
+
+  it('fails a Dockerfile whose BuildKit frontend floats', () => {
+    rewrite('docker/Dockerfile', /^# syntax=.*$/m, '# syntax=docker/dockerfile:latest')
+    const { status, output } = run()
+    expect(status).toBe(1)
+    expect(output).toContain('docker/Dockerfile: `# syntax=docker/dockerfile:latest` — pin the frontend')
+  })
+
+  it('fails a Dockerfile without a syntax line', () => {
+    rewrite('telemetry-backend/Dockerfile', /^# syntax=.*\n/m, '')
+    const { status, output } = run()
+    expect(status).toBe(1)
+    expect(output).toContain('telemetry-backend/Dockerfile: no `# syntax=` line')
+  })
+
+  it('fails Dockerfiles that pin different frontends', () => {
+    rewrite(
+      'docker/Dockerfile.local',
+      /^# syntax=docker\/dockerfile:\d+\.\d+\.\d+@sha256:[0-9a-f]{4}/m,
+      '# syntax=docker/dockerfile:1.0.0@sha256:0000',
+    )
+    const { status, output } = run()
+    expect(status).toBe(1)
+    expect(output).toContain('the Dockerfiles pin different BuildKit frontends')
   })
 })

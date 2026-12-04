@@ -9,9 +9,11 @@
 //    (node = NODE_VERSION); [settings] keeps the lock maintained, locked and quarantined.
 // 2. mise.lock: each tool locked once, at exactly its versions.env version, with a sha256 +
 //    https URL for every `lockfile_platforms` entry; nothing locked that nothing pins.
-// 3. Dockerfiles: every FROM resolves to `<image>:${NODE_VERSION}-alpine${ALPINE_VERSION}…@${<digest key>}`.
+// 3. Dockerfiles: every FROM resolves to `<image>:${NODE_VERSION}-alpine${ALPINE_VERSION}…@${<digest key>}`,
+//    and every `# syntax=` line pins the same BuildKit frontend `docker/dockerfile:X.Y.Z@sha256:…`.
 // 4. CI: every Node job image is `${NODE_CI_IMAGE}`, which `initialise variables` builds from
-//    NODE_VERSION + ALPINE_VERSION + NODE_STOCK_DIGEST; git-cliff's image tag is GIT_CLIFF_VERSION.
+//    NODE_VERSION + ALPINE_VERSION + NODE_STOCK_DIGEST; the git-cliff and Renovate images are
+//    `<image>:${<VERSION key>}@${<DIGEST key>}`, both keys from versions.env.
 
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -30,6 +32,12 @@ const DOCKERFILES = {
   'docker/Dockerfile.local': [`node:${NODE_TAG}@\${NODE_STOCK_DIGEST}`],
   'telemetry-backend/Dockerfile': [`node:${NODE_TAG}@\${NODE_STOCK_DIGEST}`],
 }
+const FRONTEND = /^docker\/dockerfile:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/
+/** CI job images whose tag AND digest come from versions.env (scripts/node-images.sh pins the digests). */
+const VERSIONED_CI_IMAGES = [
+  { image: 'orhunp/git-cliff', version: 'GIT_CLIFF_VERSION', digest: 'GIT_CLIFF_DIGEST' },
+  { image: 'ghcr.io/renovatebot/renovate', version: 'RENOVATE_VERSION', digest: 'RENOVATE_DIGEST' },
+]
 const CI_NODE_IMAGE_LINE = `echo "NODE_CI_IMAGE=node:\${NODE_VERSION:?}-alpine\${ALPINE_VERSION:?}@\${NODE_STOCK_DIGEST:?}" >> variables.env`
 
 /** versions.env → Map(KEY → value). */
@@ -108,59 +116,80 @@ function parseMiseLock(text) {
   return tools
 }
 
-function miseProblems(env, miseText, lockText) {
+function settingsProblems(settings) {
   const problems = []
-  const doc = parseMiseToml(miseText)
-  const settings = doc.settings ?? {}
   if (settings.lockfile !== true)
     problems.push('mise.toml [settings] must set `lockfile = true` — mise.lock would stop being kept current')
-  const platforms = Array.isArray(settings.lockfile_platforms) ? settings.lockfile_platforms : []
+  const platforms = lockPlatforms(settings)
   for (const p of REQUIRED_PLATFORMS)
     if (!platforms.includes(p)) problems.push(`mise.toml [settings] lockfile_platforms must include ${p}`)
   if (typeof settings.minimum_release_age !== 'string' || /^0[a-z]*$/.test(settings.minimum_release_age))
     problems.push('mise.toml [settings] must set `minimum_release_age` (e.g. "1d") — the release-age quarantine')
+  return problems
+}
 
+function lockPlatforms(settings) {
+  return Array.isArray(settings.lockfile_platforms) ? settings.lockfile_platforms : []
+}
+
+/** mise.toml [tools] → { problems, pins: Map(tool → its versions.env version) }. */
+function toolPins(env, tools) {
+  const problems = []
   const pins = new Map()
-  for (const [name, spec] of Object.entries(doc.tools ?? {})) {
-    const tpl = typeof spec === 'string' ? spec.match(/^\{\{\s*env\.([A-Z][A-Z0-9_]*)\s*\}\}$/) : null
-    if (!tpl) {
+  for (const [name, spec] of Object.entries(tools)) {
+    const key = typeof spec === 'string' ? spec.match(/^\{\{\s*env\.([A-Z][A-Z0-9_]*)\s*\}\}$/)?.[1] : undefined
+    if (key === undefined) {
       problems.push(
         `mise.toml pins ${name} as ${JSON.stringify(spec)} — every tool reads versions.env: "{{ env.<KEY> }}"`,
       )
       continue
     }
-    const version = env.get(tpl[1])
+    const version = env.get(key)
     if (!EXACT.test(version ?? ''))
-      problems.push(`versions.env ${tpl[1]} (mise tool ${name}) is "${version ?? ''}" — every tool is an exact X.Y.Z`)
+      problems.push(`versions.env ${key} (mise tool ${name}) is "${version ?? ''}" — every tool is an exact X.Y.Z`)
     pins.set(name, version)
   }
-  if (doc.tools?.node !== '{{ env.NODE_VERSION }}') problems.push('mise.toml must pin node = "{{ env.NODE_VERSION }}"')
+  if (tools.node !== '{{ env.NODE_VERSION }}') problems.push('mise.toml must pin node = "{{ env.NODE_VERSION }}"')
+  return { problems, pins }
+}
 
+/** One pinned tool against its mise.lock entries: locked once, at that version, for every platform. */
+function lockEntryProblems(name, version, entries, platforms) {
+  if (entries.length !== 1)
+    return [`mise.lock has ${entries.length} entries for ${name} (pinned ${version}) — run \`mise lock\``]
+  const [entry] = entries
+  const problems = []
+  if (entry.version !== version)
+    problems.push(`mise.lock locks ${name} ${entry.version} but versions.env says ${version} — run \`mise lock\``)
+  for (const p of platforms) {
+    const locked = entry.platforms.get(p)
+    if (!locked) problems.push(`mise.lock has no ${p} artifact for ${name} — run \`mise lock\``)
+    else if (!SHA256.test(locked.checksum ?? '') || !/^https:\/\//.test(locked.url ?? ''))
+      problems.push(`mise.lock's ${name} ${p} entry lacks a sha256 checksum or an https URL — run \`mise lock\``)
+  }
+  return problems
+}
+
+function lockProblems(lockText, pins, platforms) {
   let lock
   try {
     lock = parseMiseLock(lockText)
   } catch (e) {
-    return [...problems, e.message]
+    return [e.message]
   }
-  for (const [name, version] of pins) {
-    const entries = lock.get(name) ?? []
-    if (entries.length !== 1) {
-      problems.push(`mise.lock has ${entries.length} entries for ${name} (pinned ${version}) — run \`mise lock\``)
-      continue
-    }
-    const [entry] = entries
-    if (entry.version !== version)
-      problems.push(`mise.lock locks ${name} ${entry.version} but versions.env says ${version} — run \`mise lock\``)
-    for (const p of platforms) {
-      const locked = entry.platforms.get(p)
-      if (!locked) problems.push(`mise.lock has no ${p} artifact for ${name} — run \`mise lock\``)
-      else if (!SHA256.test(locked.checksum ?? '') || !/^https:\/\//.test(locked.url ?? ''))
-        problems.push(`mise.lock's ${name} ${p} entry lacks a sha256 checksum or an https URL — run \`mise lock\``)
-    }
-  }
+  const problems = []
+  for (const [name, version] of pins)
+    problems.push(...lockEntryProblems(name, version, lock.get(name) ?? [], platforms))
   for (const name of lock.keys())
     if (!pins.has(name)) problems.push(`mise.lock locks ${name}, which mise.toml no longer pins — run \`mise lock\``)
   return problems
+}
+
+function miseProblems(env, miseText, lockText) {
+  const doc = parseMiseToml(miseText)
+  const settings = doc.settings ?? {}
+  const { problems, pins } = toolPins(env, doc.tools ?? {})
+  return [...settingsProblems(settings), ...problems, ...lockProblems(lockText, pins, lockPlatforms(settings))]
 }
 
 /** Each FROM's image with the global ARG defaults substituted (`${X:?msg}` → `${X}` when X has none). */
@@ -185,8 +214,24 @@ function dockerfileBases(text) {
   return bases
 }
 
-function dockerProblems(read) {
+/** Every Dockerfile pins the same BuildKit frontend by digest (`# syntax=` cannot read a build-arg). */
+function frontendProblems(read) {
   const problems = []
+  const frontends = new Set()
+  for (const file of Object.keys(DOCKERFILES)) {
+    const frontend = read(file).match(/^# syntax=(\S*)$/m)?.[1]
+    if (frontend === undefined) problems.push(`${file}: no \`# syntax=\` line — pin the BuildKit frontend`)
+    else if (FRONTEND.test(frontend)) frontends.add(frontend)
+    else
+      problems.push(`${file}: \`# syntax=${frontend}\` — pin the frontend as docker/dockerfile:X.Y.Z@sha256:<64 hex>`)
+  }
+  if (frontends.size > 1)
+    problems.push(`the Dockerfiles pin different BuildKit frontends: ${[...frontends].join(', ')}`)
+  return problems
+}
+
+function dockerProblems(read) {
+  const problems = frontendProblems(read)
   for (const [file, allowed] of Object.entries(DOCKERFILES)) {
     const bases = dockerfileBases(read(file))
     if (bases.length === 0) problems.push(`${file}: no FROM line found`)
@@ -197,22 +242,32 @@ function dockerProblems(read) {
   return problems
 }
 
-function ciProblems(read, ciFiles) {
+/** What is wrong with one CI job image, or undefined. */
+function ciImageProblem(image) {
+  if (/^(?:[\w.-]+\/)*node[:@]/.test(image) || image.includes('NODE_IMAGE_TAG'))
+    return `job image ${image} — Node jobs use \${NODE_CI_IMAGE} (versions.env, digest-pinned)`
+  for (const { image: name, version, digest } of VERSIONED_CI_IMAGES) {
+    const expected = `${name}:\${${version}}@\${${digest}}`
+    if ((image.startsWith(`${name}:`) || image.startsWith(`${name}@`)) && image !== expected)
+      return `${image} — must be ${expected} (versions.env, pinned by digest)`
+  }
+  return undefined
+}
+
+function ciProblems(env, read, ciFiles) {
   const problems = []
+  for (const { digest } of VERSIONED_CI_IMAGES) {
+    const value = env.get(digest) ?? ''
+    if (!SHA256.test(value)) problems.push(`versions.env ${digest} is "${value}" — must be sha256:<64 hex>`)
+  }
   let builds = false
   for (const file of ciFiles) {
     const text = read(file)
     if (text.includes(CI_NODE_IMAGE_LINE)) builds = true
     for (const [i, raw] of text.split('\n').entries()) {
-      const m = raw.match(/^\s*(?:image|name):\s*["']?([^\s"']+)/)
-      if (!m) continue
-      const image = m[1]
-      if (/^(?:[\w.-]+\/)*node[:@]/.test(image) || image.includes('NODE_IMAGE_TAG'))
-        problems.push(
-          `${file}:${i + 1}: job image ${image} — Node jobs use \${NODE_CI_IMAGE} (versions.env, digest-pinned)`,
-        )
-      if (image.startsWith('orhunp/git-cliff:') && image !== `orhunp/git-cliff:\${GIT_CLIFF_VERSION}`)
-        problems.push(`${file}:${i + 1}: ${image} — git-cliff's image tag is \${GIT_CLIFF_VERSION} (versions.env)`)
+      const image = raw.match(/^\s*(?:image|name):\s*["']?([^\s"']+)/)?.[1]
+      const problem = image === undefined ? undefined : ciImageProblem(image)
+      if (problem !== undefined) problems.push(`${file}:${i + 1}: ${problem}`)
     }
   }
   if (!builds)
@@ -234,7 +289,7 @@ function versionSyncProblems(root) {
   return [
     ...miseProblems(env, read('mise.toml'), read('mise.lock')),
     ...dockerProblems(read),
-    ...ciProblems(read, ciFiles),
+    ...ciProblems(env, read, ciFiles),
   ]
 }
 

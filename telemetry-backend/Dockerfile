@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:latest
+# syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # NODE_VERSION / ALPINE_VERSION / NODE_STOCK_DIGEST / COREPACK_VERSION build-args —
 # REQUIRED, no defaults. The values come from versions.env (mise exports it; compose
