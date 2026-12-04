@@ -102,7 +102,8 @@ Aptabase's `os_name` column, i.e. the `osName` the client sends in its Aptabase 
 Each OS `count` is a distinct count from its own `GROUP BY os` query, so an install that changed
 version inside the window counts once (the version rows may sum to more, like `Linux` above). The
 `versions` come from a per-OS × version query and are sorted newest first; OS entries are sorted by
-`count` descending, then name. There is no badge for it.
+`count` descending, then name. Both lists are capped at 100 entries (the top 100 OSes by count,
+the 100 newest versions per OS), like the top-level `versions`. There is no badge for it.
 
 ### Peak user counts
 

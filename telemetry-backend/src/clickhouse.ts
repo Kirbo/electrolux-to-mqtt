@@ -51,6 +51,11 @@ interface OsVersionRow {
   count: string | number
 }
 
+// Cap on every breakdown list (versions, OS entries, versions per OS). `app_version` and
+// `os_name` are client-supplied, so without it anyone holding the app key could grow
+// telemetry.json without bound.
+const MAX_BREAKDOWN_ENTRIES = 100
+
 // Rolling window for the "users" count. Must exceed the version-checker's 24h max poll
 // interval (config: VERSION_CHECK_INTERVAL ≤ 86400s) so every install that pinged at least
 // once is always inside it — the count then holds steady around the clock instead of
@@ -178,7 +183,7 @@ export async function aggregateTelemetry(
   const versions = Array.from(byVersion.entries())
     .map(([version, entry]) => ({ version, count: entry.count, channels: entry.channels }))
     .sort((a, b) => compareVersionsDescending(a.version, b.version))
-    .slice(0, 100)
+    .slice(0, MAX_BREAKDOWN_ENTRIES)
 
   return osBreakdown === undefined ? { total, channels, versions } : { total, channels, versions, os: osBreakdown }
 }
@@ -209,7 +214,7 @@ function osName(value: string): string {
 /**
  * Per-OS breakdown: `count` comes from the distinct per-OS query (an install seen on two versions
  * counts once), `versions` from the per-OS × version query. Versions sort newest first; OS entries
- * sort by count desc, then name.
+ * sort by count desc, then name. Both lists are capped at MAX_BREAKDOWN_ENTRIES.
  */
 function buildOsBreakdown(osRows: OsRow[], osVersionRows: OsVersionRow[]): NonNullable<TelemetryResult['os']> {
   const byOs = new Map<string, { count: number; versions: Map<string, number> }>()
@@ -236,7 +241,9 @@ function buildOsBreakdown(osRows: OsRow[], osVersionRows: OsVersionRow[]): NonNu
       count: entry.count,
       versions: Array.from(entry.versions.entries())
         .map(([version, count]) => ({ version, count }))
-        .sort((a, b) => compareVersionsDescending(a.version, b.version)),
+        .sort((a, b) => compareVersionsDescending(a.version, b.version))
+        .slice(0, MAX_BREAKDOWN_ENTRIES),
     }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, MAX_BREAKDOWN_ENTRIES)
 }

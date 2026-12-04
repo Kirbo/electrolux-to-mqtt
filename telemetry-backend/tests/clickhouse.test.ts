@@ -355,5 +355,26 @@ describe('aggregateTelemetry', () => {
       expect(result.os).toEqual([{ name: 'Linux', count: 4, versions: [{ version: '1.0.0', count: 4 }] }])
       expect(JSON.stringify(result.os)).not.toMatch(/"0?4"/)
     })
+
+    it('caps at the top 100 OS entries by count (os_name is client-supplied)', async () => {
+      const osRows = Array.from({ length: 150 }, (_, i) => ({ os: `os-${i}`, count: i + 1 }))
+      const fake = buildOsFake(osRows, [])
+
+      const result = await aggregateTelemetry(fake, APP_ID, WITH_OS)
+      expect(result.os).toHaveLength(100)
+      expect(result.os?.[0]).toEqual({ name: 'os-149', count: 150, versions: [] })
+      expect(result.os?.at(-1)?.name).toBe('os-50')
+    })
+
+    it('caps each OS at its 100 newest versions', async () => {
+      const osVersionRows = Array.from({ length: 150 }, (_, i) => ({ os: 'Linux', version: `1.0.${i}`, count: 1 }))
+      const fake = buildOsFake([{ os: 'Linux', count: 150 }], osVersionRows)
+
+      const result = await aggregateTelemetry(fake, APP_ID, WITH_OS)
+      const versions = result.os?.[0]?.versions ?? []
+      expect(versions).toHaveLength(100)
+      expect(versions[0]?.version).toBe('1.0.149')
+      expect(versions.at(-1)?.version).toBe('1.0.50')
+    })
   })
 })
