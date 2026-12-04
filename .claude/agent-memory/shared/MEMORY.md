@@ -23,7 +23,7 @@
 - [pnpm 12 migration quirks](dep_pnpm12_migration.md) — mise needs aqua:pnpm/pnpm; lockfile gains a leading packageManagerDependencies doc → osv-scan.sh splits it, backend Dockerfile must not inject packageManager
 - [pnpm 12.11 agent-skills approval](dep_pnpm_agent_skills_approval.md) — deps bundling SKILL.md (e.g. @clickhouse/client 1.24) await `pnpm approve`; non-blocking; clickhouse denied 2026-10-13 via `permissions:` in pnpm-workspace.yaml
 - [pnpm v11 build approval via pnpm-workspace.yaml](pnpm_v11_build_approval.md) — allowBuilds boolean map replaces onlyBuiltDependencies; pnpm-workspace.yaml created May 2026
-- [ws vuln GHSA-58qx-3vcg-4xpx fixed via pnpm-workspace.yaml](vuln_ws_GHSA-58qx-3vcg-4xpx.md) — override ws>=8.20.1 in both pnpm-workspace.yaml files; remove once mqtt bumps dep floor
+- [ws vulns held by override](vuln_ws_GHSA-58qx-3vcg-4xpx.md) — root pnpm-workspace.yaml `ws>=8.23.0` (GHSA-58qx-3vcg-4xpx + GHSA-37g9-w4hg-h9qr); raise the floor per new advisory; remove once mqtt's own floor passes it
 - [Biome 2.5.0 migration — run biome migrate --write](dep_biome_v25_migration.md) — recommended→preset rename; 70+ new rules; no violations in this project
 - [Biome 2.6 MD/YAML formatters disabled](dep_biome_v26_md_yaml_formatter.md) — 2.6.4 MD formatter dropped spaces before inline code; both formatters off in biome.jsonc, linters on; retry on next bump
 - [esbuild vulns GHSA-gv7w-rqvm-qjhr + GHSA-g7r4-m6w7-qqqr](vuln_esbuild_GHSA-gv7w-rqvm-qjhr.md) — override esbuild>=0.28.1 in telemetry-backend only (root dropped 2026-11-20: esbuild left its tree); remove when tsx bumps floor

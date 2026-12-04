@@ -1,10 +1,11 @@
 allowBuilds:
   "@biomejs/biome": true
 
-# ws>=8.20.1: fixes GHSA-58qx-3vcg-4xpx (uninitialized memory disclosure,
-# transitive via mqtt>ws). Remove once mqtt bumps its own dep floor past 8.20.0.
+# ws>=8.23.0: fixes GHSA-58qx-3vcg-4xpx (uninitialized memory disclosure, fixed in
+# 8.20.1) and GHSA-37g9-w4hg-h9qr (high, fixed in 8.23.0); transitive via mqtt>ws.
+# Remove once mqtt's own ws floor is 8.23.0 or later (mqtt 5.17.0: ^8.18.3).
 overrides:
-  ws: ">=8.20.1"
+  ws: ">=8.23.0"
 
 # @types/node must never lead the Node runtime major — types ahead of the runtime
 # describe APIs that do not exist at execution time. A version RANGE cannot enforce

@@ -147,3 +147,20 @@ GNU `sha256sum -c` only WARNS ("1 line is improperly formatted"), skips the line
 ## `config.yml` is gitignored — do not infer absence from git tooling
 
 `config.yml` in project root holds real Electrolux credentials, listed in `.gitignore`. Won't appear in `git status`, `git ls-files`, or git-aware searches, but present on disk for E2E runs. Verify with direct filesystem check (`ls config.yml` or `test -f config.yml`) — never infer absence from git output.
+
+## Pins that the "pinned by digest" sweep misses
+
+`grep '@sha256:'` only shows what IS pinned. To find what is not (2026-12-04 audit found four):
+- `grep -rnE '^# syntax=' docker telemetry-backend/Dockerfile` — the BuildKit frontend is an image too (now enforced by `check-version-sync.mjs`).
+- `grep -rnE '(image|name): .*\$\{[A-Z_]*VERSION\}$' .gitlab-ci.yml .gitlab/ci/` — a tag built from a `versions.env` version without a `@${…_DIGEST}`.
+- `grep -rnE 'wget|curl' .gitlab-ci.yml .gitlab/ci/` — a run-time download needs a sha256 pin in `versions.env` and a version Renovate can see (a literal `vX.Y.Z` in a URL is invisible to it and goes stale).
+- An `image:` in a template that every user overrides is dead, and reads as a floating pin.
+
+## Security override floors go stale
+
+A `pnpm-workspace.yaml` override floor is written for one advisory. Compare each floor with the scheduled `AUDIT` pipeline on `main` (`glab api "projects/KirboDev%2Felectrolux-to-mqtt/pipelines?ref=main&source=schedule"`): a red `audit` job there is the first sign of a newer advisory on the same package, even when the branch's lockfile already resolves past it.
+
+## `scripts/` is outside SonarCloud
+
+`sonar.sources=src`: nothing under `scripts/` (e.g. `check-version-sync.mjs`) gets a cognitive-complexity check on any branch. Count it by hand for every new or changed function there.
+

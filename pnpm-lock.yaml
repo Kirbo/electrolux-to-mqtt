@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  ws: '>=8.20.1'
+  ws: '>=8.23.0'
 
 importers:
 
