@@ -42,7 +42,8 @@ DHI_BASE="dhi.io/node:${NODE_VERSION}-alpine${ALPINE}@${NODE_DHI_DIGEST}"
 STOCK_BASE="node:${NODE_VERSION}-alpine${ALPINE}@${NODE_STOCK_DIGEST}"
 BAKE_FILE="docker/build-test/docker-bake.hcl"
 # Gitignored scratch dir under the repo (bake writes local outputs there without an
-# fs entitlement): the smoke results and the stock-base rewrite of the prod Dockerfile.
+# fs entitlement): the smoke results, the build logs and the stock-base rewrite of the
+# prod Dockerfile. Removed on exit.
 WORK_DIR=".docker-build-test"
 # Per-run id: part of the smoke step's cache key, and checked in its result, so a
 # cached (or leftover) result can never pass for this run's.
@@ -95,9 +96,10 @@ load_default_cmd() {
 # Sets OUT to the result dir; returns 1 (and marks the run failed) when the build fails
 # or its result is not this run's.
 bake_smoke() {
-  local image="$1" log="/tmp/e2m-bt-$1.log" got
+  local image="$1" log="${WORK_DIR}/build-$1.log" got
   OUT="${WORK_DIR}/out/${image}"
   rm -rf "${OUT}"
+  mkdir -p "${WORK_DIR}"
   if ! SMOKE_SPEC="${SPEC}" SMOKE_RUN_ID="${RUN_ID}" SMOKE_OUT="${OUT}" \
     docker buildx bake -f "${BAKE_FILE}" --progress plain "smoke-${image}" >"${log}" 2>&1; then
     echo "  FAIL: build failed"; tail -15 "${log}" | sed 's/^/    /'; FAILED=1; return 1
